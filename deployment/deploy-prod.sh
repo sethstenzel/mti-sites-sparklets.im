@@ -7,7 +7,7 @@
 # What it does:
 #   1. Runs the backend and frontend tests (stops here if any fail), then builds the frontend
 #   2. Uploads backend code + frontend dist as a tarball over SSH
-#   3. Backs up the SQLite DB, installs the new files, runs `uv sync`
+#   3. Backs up the SQLite DB, photos and current code, installs the new files, runs `uv sync`
 #   4. Generates backend/.env with an ADMIN_TOKEN if one doesn't exist
 #   5. Restarts the backend (kills uvicorn; systemd Restart=always brings it back,
 #      because appsuser has no sudo rights for this service)
@@ -55,12 +55,16 @@ REL="/tmp/sparklets-release-$STAMP.tgz"
 STAGE="$(mktemp -d)"
 tar -C "$STAGE" -xzf "$REL"
 
-# backups: database + current code
+# backups: database, photos, current code (a failed photo backup stops the deploy)
 [ -f backend/sparklets.sqlite ] && cp backend/sparklets.sqlite "backups/sparklets-$STAMP.sqlite"
+if [ -d backend/contents/imgs ]; then
+  tar -C backend/contents --exclude='.*.tmp' -czf "backups/photos-$STAMP.tgz" imgs
+  echo "Backed up $(tar -tzf "backups/photos-$STAMP.tgz" | grep -c '\.jpg$' || true) photos"
+fi
 tar -czf "backups/code-$STAMP.tgz" backend/*.py backend/pyproject.toml frontend/dist 2>/dev/null || true
 chmod 640 backups/*-"$STAMP".* 2>/dev/null || true
 # keep deploy backups for 30 days (the privacy policy promises this)
-find backups -maxdepth 1 -type f \( -name 'sparklets-*.sqlite' -o -name 'code-*.tgz' \) -mtime +30 -delete
+find backups -maxdepth 1 -type f \( -name 'sparklets-*.sqlite' -o -name 'photos-*.tgz' -o -name 'code-*.tgz' \) -mtime +30 -delete
 
 # backend code
 cp "$STAGE"/backend/* backend/

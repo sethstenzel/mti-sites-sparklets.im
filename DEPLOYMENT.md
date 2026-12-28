@@ -188,7 +188,7 @@ Production is not a git checkout. Build locally and push with:
 
 It runs the backend and frontend tests (any failure stops the deploy before anything is
 uploaded), builds the frontend, uploads backend code + `frontend/dist`, backs up the
-SQLite DB to `/var/www/sparklets.im/backups/`, runs `uv sync`, creates
+SQLite DB, uploaded photos and current code to `/var/www/sparklets.im/backups/`, runs `uv sync`, creates
 `backend/.env` with an `ADMIN_TOKEN` if missing, and restarts the backend by
 stopping uvicorn (systemd's `Restart=always` brings it back; `appsuser` has no
 sudo rights for this service).
@@ -349,7 +349,23 @@ npm run build
 sudo systemctl restart sparklets-backend
 ```
 
-### Backup Database
+### Backups
+
+`deploy-prod.sh` saves matching copies of the database (`sparklets-<stamp>.sqlite`) and photos
+(`photos-<stamp>.tgz`) in `/var/www/sparklets.im/backups/`, and removes copies older than 30 days.
+Backups are only made (and old ones only removed) when you deploy, and they live on the same server.
+
+To restore, use the same stamp for both. This replaces the current database; photos are added
+back alongside any newer ones:
+
+```bash
+cd /var/www/sparklets.im
+cp backups/sparklets-<stamp>.sqlite backend/sparklets.sqlite
+tar -C backend/contents -xzf backups/photos-<stamp>.tgz
+sudo systemctl restart sparklets-backend
+```
+
+To make a backup by hand:
 
 ```bash
 # Backup SQLite database
