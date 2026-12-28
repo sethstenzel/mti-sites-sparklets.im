@@ -58,6 +58,18 @@
           <Icon name="plus" /> Make your own
         </router-link>
       </footer>
+
+      <DeleteOwn
+        v-if="deleteKey"
+        :id="sparklet.public_id"
+        class="own-bar glass"
+        :delete-key="deleteKey"
+        :to-name="sparklet.to_name"
+        :from-name="sparklet.from_name"
+        @deleted="router.push('/')"
+      >
+        You made this sparklet.
+      </DeleteOwn>
     </article>
 
     <Modal :open="shareOpen" title="Share this sparklet" @close="shareOpen = false">
@@ -75,24 +87,27 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { EXAMPLE_SPARKLET } from '../lib/example'
+import DeleteOwn from '../components/DeleteOwn.vue'
 import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
 import SharePanel from '../components/SharePanel.vue'
 import SparkletCard from '../components/SparkletCard.vue'
 import SparkletStage from '../components/SparkletStage.vue'
-import { api, errorMessage, imageUrl, shareUrlFor, timeAgo } from '../lib/api'
+import { api, errorMessage, getDeleteKey, imageUrl, shareUrlFor, timeAgo } from '../lib/api'
 import { copyText } from '../lib/toast'
 import { contrastInk } from '../lib/themes'
 
 const route = useRoute()
+const router = useRouter()
 const sparklet = ref(null)
 const state = ref('loading')
 const notFound = ref(false)
 const errorText = ref('')
 const playKey = ref(0)
 const shareOpen = ref(false)
+const deleteKey = ref('') // set only in the browser that created this sparklet
 
 const isExample = computed(() => !!route.meta.example)
 const url = computed(() => {
@@ -123,6 +138,7 @@ const load = async () => {
       : (await api.get(`/api/sparklets/${route.params.token}`)).data
     await preload(data.image || imageUrl(data.image_filename))
     sparklet.value = data
+    deleteKey.value = isExample.value ? '' : getDeleteKey(data.public_id)
     document.title = `A sparklet for ${data.to_name} · Sparklets`
     state.value = 'ready'
   } catch (err) {
@@ -319,6 +335,11 @@ time {
   align-items: center;
   gap: 0.25rem;
   padding: 0.4rem;
+  border-radius: 999px;
+}
+
+.own-bar {
+  padding: 0.1rem 1.1rem;
   border-radius: 999px;
 }
 

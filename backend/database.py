@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS sparklets (
                      CHECK (visibility IN ('public', 'restricted')),
     -- Creator's account once users exist; NULL for anonymous sparklets.
     owner_user_id    INTEGER,
+    -- SHA-256 of the secret that lets the creator's browser delete the sparklet;
+    -- NULL for sparklets made before this existed (only an admin can delete those).
+    delete_key_hash  TEXT,
     created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -76,5 +79,7 @@ def init_db():
                 f"{DB_PATH} uses the old sparklets schema (numeric ids). "
                 "Move it to a backup location and restart to create a fresh database."
             )
+        if columns and "delete_key_hash" not in columns:
+            conn.execute("ALTER TABLE sparklets ADD COLUMN delete_key_hash TEXT")
         conn.executescript(SCHEMA)
         conn.commit()

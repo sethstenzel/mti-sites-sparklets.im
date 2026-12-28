@@ -39,6 +39,33 @@ export const setAdminToken = (token) => {
 
 export const adminHeaders = (token = getAdminToken()) => ({ 'X-Admin-Token': token })
 
+// The key that lets this browser delete a sparklet it created, one entry per sparklet.
+const deleteKeyName = (publicId) => `sparklets.deleteKey.${publicId}`
+
+export const getDeleteKey = (publicId) => {
+  try {
+    return localStorage.getItem(deleteKeyName(publicId)) || ''
+  } catch {
+    return ''
+  }
+}
+
+export const saveDeleteKey = (publicId, key) => {
+  try {
+    localStorage.setItem(deleteKeyName(publicId), key)
+  } catch {
+    /* storage unavailable: the sparklet can only be deleted from the "ready" screen */
+  }
+}
+
+export const forgetDeleteKey = (publicId) => {
+  try {
+    localStorage.removeItem(deleteKeyName(publicId))
+  } catch {
+    /* nothing was stored */
+  }
+}
+
 export const buildSparkletForm = (data, imageFile) => {
   const form = new FormData()
   for (const key of ['to_name', 'from_name', 'message', 'background_color', 'card_color', 'text_color', 'entry_animation', 'font']) {

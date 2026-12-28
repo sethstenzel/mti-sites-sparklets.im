@@ -55,6 +55,15 @@ def test_shared_photo_survives_until_its_last_sparklet_is_deleted(
     assert stored(images_dir) == []
 
 
+def test_creator_delete_keeps_a_photo_someone_else_uses(client, create, images_dir):
+    first, second = (create().json() for _ in range(2))
+    for sparklet, photos_left in ((first, 1), (second, 0)):
+        headers = {"X-Delete-Key": sparklet["delete_key"]}
+        url = f"/api/sparklets/{sparklet['public_id']}"
+        assert client.delete(url, headers=headers).status_code == 200
+        assert len(stored(images_dir)) == photos_left
+
+
 def test_replacing_a_photo_keeps_the_old_one_only_while_it_is_shared(
     client, create, admin, images_dir, make_image
 ):

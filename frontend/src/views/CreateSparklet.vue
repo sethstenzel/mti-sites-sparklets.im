@@ -47,6 +47,17 @@
             <Icon name="eye" /> View it
           </router-link>
         </div>
+        <DeleteOwn
+          v-if="deleteKey"
+          :id="createdId"
+          class="own"
+          :delete-key="deleteKey"
+          :to-name="form.to_name"
+          :from-name="form.from_name"
+          @deleted="startOver"
+        >
+          Changed your mind?
+        </DeleteOwn>
       </template>
     </section>
 
@@ -128,11 +139,12 @@ import SparkletCard from '../components/SparkletCard.vue'
 import SparkletStage from '../components/SparkletStage.vue'
 import SparkletFields from '../components/SparkletFields.vue'
 import AnimationPicker from '../components/AnimationPicker.vue'
+import DeleteOwn from '../components/DeleteOwn.vue'
 import ImageCropper from '../components/ImageCropper.vue'
 import PhotoDrop from '../components/PhotoDrop.vue'
 import PreviewTray from '../components/PreviewTray.vue'
 import SharePanel from '../components/SharePanel.vue'
-import { api, buildSparkletForm, errorMessage, shareUrlFor, sparkletPath } from '../lib/api'
+import { api, buildSparkletForm, errorMessage, saveDeleteKey, shareUrlFor, sparkletPath } from '../lib/api'
 import { defaultTheme, contrastInk } from '../lib/themes'
 import { defaultAnimation } from '../lib/animations'
 import { defaultFont } from '../lib/fonts'
@@ -158,6 +170,7 @@ const cropper = ref(null)
 const submitting = ref(false)
 const error = ref('')
 const createdId = ref(null)
+const deleteKey = ref('')
 const playKey = ref(0)
 const round = ref(0)
 
@@ -230,6 +243,8 @@ const handleSubmit = async () => {
     const { data } = await api.post('/api/sparklets', buildSparkletForm(form.value, cropped))
     croppedPreview.value = URL.createObjectURL(cropped)
     createdId.value = data.public_id
+    deleteKey.value = data.delete_key || ''
+    if (deleteKey.value) saveDeleteKey(data.public_id, deleteKey.value)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     error.value = errorMessage(err, 'Couldn’t create the sparklet. Try again in a moment.')
@@ -246,6 +261,7 @@ const startOver = () => {
   imagePreview.value = ''
   croppedPreview.value = ''
   createdId.value = null
+  deleteKey.value = ''
   error.value = ''
   round.value++
   replay()
@@ -345,6 +361,11 @@ onBeforeUnmount(() => {
 
 .after .btn {
   flex: 1 1 auto;
+}
+
+.own {
+  margin-top: 0.75rem;
+  color: var(--ink-2);
 }
 
 /* ---------- preview ---------- */

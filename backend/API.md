@@ -44,14 +44,20 @@ Images are served from `/contents/imgs/{image_filename}`.
 | `font` | `kalam` `caveat` `pacifico` `fredoka` `playfair` `typewriter` `marker` `calligraphy` `comic` `modern` `classic` `pixel` |
 | `image` | required; any image. Converted to JPEG ≤1000px wide, transparency filled with `card_color` |
 
-Returns `201 {"public_id": "...", "message": "..."}`.
+Returns `201 {"public_id": "...", "delete_key": "...", "message": "..."}`. The `delete_key` is
+shown only here (the server stores its hash); the site keeps it in the creator's browser.
+
+### `DELETE /api/sparklets/{public_id}` (header `X-Delete-Key: <delete_key>`)
+
+Deletes the sparklet, and its photo unless another sparklet uses it. `403` if the key is wrong or
+the sparklet predates delete keys. Without this header the admin token is required (below).
 
 ## Admin (header `X-Admin-Token: <ADMIN_TOKEN>`)
 
 - `GET /api/admin/check`
 - `GET /api/sparklets` – list all
 - `PUT /api/sparklets/{public_id}` – same form fields as create; `image` optional
-- `DELETE /api/sparklets/{public_id}` – also deletes the image file
+- `DELETE /api/sparklets/{public_id}` – same as above, for any sparklet
 
 ## Access control (prepared, not active)
 

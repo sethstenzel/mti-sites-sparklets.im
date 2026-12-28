@@ -92,7 +92,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "X-Admin-Token"],
+    allow_headers=["Content-Type", "X-Admin-Token", "X-Delete-Key"],
 )
 
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
@@ -227,6 +227,11 @@ def new_public_id(conn) -> str:
             return candidate
 
 
+def hash_delete_key(key: str) -> str:
+    # A plain hash is enough: keys are long and random, so they can't be guessed from it.
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
 def iso_utc(value: str | None) -> str | None:
     # SQLite CURRENT_TIMESTAMP is UTC without a zone; make that explicit for clients.
     if value and "T" not in value and not value.endswith("Z"):
@@ -335,21 +340,33 @@ async def create_sparklet(
     image: UploadFile = File(...),
 ):
     image_filename = await save_upload(image, matte=fields["card_color"])
+    delete_key = secrets.token_urlsafe(32)
     with get_db() as conn:
         public_id = new_public_id(conn)
         conn.execute(
             """
             INSERT INTO sparklets
             (public_id, to_name, from_name, message, image_filename, background_color,
-             card_color, text_color, card_rotation, entry_animation, font)
+             card_color, text_color, card_rotation, entry_animation, font,
+             delete_key_hash)
             VALUES (:public_id, :to_name, :from_name, :message, :image_filename,
                     :background_color, :card_color, :text_color, :card_rotation,
-                    :entry_animation, :font)
+                    :entry_animation, :font, :delete_key_hash)
             """,
-            {**fields, "public_id": public_id, "image_filename": image_filename},
+            {
+                **fields,
+                "public_id": public_id,
+                "image_filename": image_filename,
+                "delete_key_hash": hash_delete_key(delete_key),
+            },
         )
         conn.commit()
-    return {"public_id": public_id, "message": "Sparklet created successfully"}
+    # The only time the delete key is ever sent; the server keeps just its hash.
+    return {
+        "public_id": public_id,
+        "delete_key": delete_key,
+        "message": "Sparklet created successfully",
+    }
 
 
 @app.put("/api/sparklets/{public_id}", dependencies=[Depends(require_admin)])
@@ -384,10 +401,21 @@ async def update_sparklet(
     return {"public_id": public_id, "message": "Sparklet updated successfully"}
 
 
-@app.delete("/api/sparklets/{public_id}", dependencies=[Depends(require_admin)])
-async def delete_sparklet(public_id: PublicId):
+@app.delete("/api/sparklets/{public_id}")
+async def delete_sparklet(
+    public_id: PublicId,
+    x_admin_token: str = Header(default=""),
+    x_delete_key: str = Header(default=""),
+):
+    """Allowed for the creator (delete key from the create response) or an admin."""
+    if not x_delete_key:
+        require_admin(x_admin_token)
     with get_db() as conn:
         row = fetch_by_public_id(conn, public_id)
+        if x_delete_key and not secrets.compare_digest(
+            hash_delete_key(x_delete_key), row["delete_key_hash"] or ""
+        ):
+            raise HTTPException(status_code=403, detail="This browser can't delete that sparklet")
         conn.execute("DELETE FROM sparklets WHERE id = ?", (row["id"],))
         conn.commit()
         release_image(conn, row["image_filename"])

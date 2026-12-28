@@ -2,7 +2,7 @@
   <article class="privacy">
     <header>
       <h1>Privacy policy</h1>
-      <p class="updated">Last updated November 4, 2026</p>
+      <p class="updated">Last updated December 28, 2026</p>
     </header>
 
     <section class="short">
@@ -12,7 +12,7 @@
         <li>A sparklet is the photo, names, message and style you choose. That’s all we store about it.</li>
         <li>Anyone with a sparklet’s link can open it, so share the link only with the person it’s for.</li>
         <li>Photos are resized and stripped of hidden data such as camera details and GPS location.</li>
-        <li>Want a sparklet deleted? Email <a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a> with its link.</li>
+        <li>You can delete a sparklet from the browser you made it in, or email <a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a> with its link.</li>
       </ul>
     </section>
 
@@ -70,6 +70,15 @@
     </section>
 
     <section>
+      <h2>Deleting from your browser</h2>
+      <p>
+        When you create a sparklet, your browser’s local storage also keeps its link ID and a private
+        delete key, so you can delete it later. We store only a scrambled (hashed) copy of that key. On a
+        shared computer, anyone using the same browser could open the link and delete the sparklet.
+      </p>
+    </section>
+
+    <section>
       <h2>Other services</h2>
       <ul>
         <li>
@@ -101,8 +110,12 @@
     <section>
       <h2>Deleting a sparklet</h2>
       <p>
-        Email <a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a> with the sparklet’s link and we’ll delete
-        it along with its photo. Because there are no accounts, anyone with the link can ask, so please
+        Open the sparklet’s link in the browser you made it in and choose “Delete it”. The sparklet is
+        removed right away, along with its photo (unless another sparklet uses the same picture).
+      </p>
+      <p>
+        If you made it before December 28, 2026, used another device, or cleared your browser’s data,
+        email <a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a> with the link and we’ll delete it. Because there are no accounts, anyone with the link can ask, so please
         let us know if you’re the sender or the recipient.
       </p>
     </section>
