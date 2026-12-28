@@ -51,7 +51,20 @@ HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 ANIMATIONS = {"drop", "flip", "twirl", "rise", "pop", "none"}
 DEFAULT_ANIMATION = "drop"
 # keep in sync with frontend/src/lib/fonts.js
-FONTS = {"kalam", "caveat", "pacifico", "fredoka", "playfair", "typewriter"}
+FONTS = {
+    "kalam",
+    "caveat",
+    "pacifico",
+    "fredoka",
+    "playfair",
+    "typewriter",
+    "marker",
+    "calligraphy",
+    "comic",
+    "modern",
+    "classic",
+    "pixel",
+}
 DEFAULT_FONT = "kalam"
 
 

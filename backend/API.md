@@ -41,7 +41,7 @@ Images are served from `/contents/imgs/{image_filename}`.
 | `background_color`, `card_color`, `text_color` | `#rrggbb` |
 | `card_rotation` | −10…10 |
 | `entry_animation` | `drop` `flip` `twirl` `rise` `pop` `none` |
-| `font` | `kalam` `caveat` `pacifico` `fredoka` `playfair` `typewriter` |
+| `font` | `kalam` `caveat` `pacifico` `fredoka` `playfair` `typewriter` `marker` `calligraphy` `comic` `modern` `classic` `pixel` |
 | `image` | required; any image. Converted to JPEG ≤1000px wide, transparency filled with `card_color` |
 
 Returns `201 {"public_id": "...", "message": "..."}`.
