@@ -41,10 +41,12 @@ Once running, visit:
 
 Run tests:
 ```bash
-uv run pytest
+uv run --extra dev pytest
 ```
+
+The tests use a temporary database and image folder, so they never touch real data.
 
 Format code:
 ```bash
-uv run ruff check --fix
+uv run --extra dev ruff check --fix
 ```

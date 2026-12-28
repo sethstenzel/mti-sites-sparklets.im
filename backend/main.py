@@ -107,7 +107,8 @@ def require_admin(x_admin_token: str = Header(default="")) -> None:
         raise HTTPException(
             status_code=503, detail="Management is disabled. Set ADMIN_TOKEN on the server."
         )
-    if not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+    # compare bytes: compare_digest raises on non-ASCII strings
+    if not secrets.compare_digest(x_admin_token.encode(), ADMIN_TOKEN.encode()):
         raise HTTPException(status_code=401, detail="Invalid admin token")
 
 
@@ -117,8 +118,12 @@ def validate_color(value: str, field: str) -> str:
     return value.lower()
 
 
-def validate_animation(value: str) -> str:
-    return value if value in ANIMATIONS else DEFAULT_ANIMATION
+def validate_choice(value: str, field: str, allowed: set[str]) -> str:
+    if value not in allowed:
+        raise HTTPException(
+            status_code=422, detail=f"{field} must be one of: {', '.join(sorted(allowed))}"
+        )
+    return value
 
 
 def validate_text(value: str, field: str, max_length: int) -> str:
@@ -284,8 +289,8 @@ def sparklet_fields(
         "card_color": validate_color(card_color, "Card color"),
         "text_color": validate_color(text_color, "Text color"),
         "card_rotation": max(-10, min(10, card_rotation)),
-        "entry_animation": validate_animation(entry_animation),
-        "font": font if font in FONTS else DEFAULT_FONT,
+        "entry_animation": validate_choice(entry_animation, "Entrance animation", ANIMATIONS),
+        "font": validate_choice(font, "Font", FONTS),
     }
 
 

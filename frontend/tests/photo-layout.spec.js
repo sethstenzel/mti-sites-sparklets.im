@@ -32,19 +32,21 @@ const spills = (container) =>
       .map(({ el, r }) => `${el.tagName}.${el.className} ${Math.round(r.left)}–${Math.round(r.right)}`)
   })
 
+// Layout width: unlike boundingBox(), not affected by the dialog's scale-up animation.
+const layoutWidth = (locator) => locator.evaluate((el) => el.offsetWidth)
+
 /** Pick a photo and check that the form around the picker neither overflows nor changes width. */
 const checkPhotoPick = async (page, container, form, name) => {
   await expect(container.locator('.drop')).toBeVisible()
   expect(await spills(container), 'before picking a photo').toEqual([])
-  const before = await form.boundingBox()
+  const before = await layoutWidth(form)
 
   await container.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/png', buffer: PNG })
   await expect(container.locator('.drop .name')).toHaveText(name)
   await expect(page.locator('.cropper img')).toBeVisible()
 
   expect(await spills(container), 'after picking a photo').toEqual([])
-  const after = await form.boundingBox()
-  expect(after.width).toBeCloseTo(before.width, 0)
+  expect(await layoutWidth(form), 'form width').toBe(before)
 }
 
 const mockAdminApi = async (page) => {
@@ -100,6 +102,8 @@ for (const [size, viewport] of Object.entries(VIEWPORTS)) {
         await page.getByPlaceholder('Admin token').fill('test-token')
         await page.getByRole('button', { name: 'Unlock' }).click()
         await page.getByRole('button', { name: 'Edit' }).click()
+        // the dialog scales up as it opens: measure it only once that has finished
+        await expect(page.locator('.overlay:not(.modal-enter-active)')).toBeVisible()
         await checkPhotoPick(page, page.locator('.dialog .body'), page.locator('.edit-fields'), name)
       })
     }

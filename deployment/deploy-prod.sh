@@ -5,7 +5,7 @@
 #   ./deployment/deploy-prod.sh
 #
 # What it does:
-#   1. Installs dependencies, runs the frontend tests (stops here if any fail), then builds
+#   1. Runs the backend and frontend tests (stops here if any fail), then builds the frontend
 #   2. Uploads backend code + frontend dist as a tarball over SSH
 #   3. Backs up the SQLite DB, installs the new files, runs `uv sync`
 #   4. Generates backend/.env with an ADMIN_TOKEN if one doesn't exist
@@ -25,10 +25,13 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+echo "==> Running backend tests (a failure stops the deploy)"
+(cd "$ROOT/backend" && uv run --frozen --extra dev pytest -q)
+
 echo "==> Installing frontend dependencies"
 (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npx playwright install chromium)
 
-echo "==> Running tests (a failure stops the deploy)"
+echo "==> Running frontend tests (a failure stops the deploy)"
 (cd "$ROOT/frontend" && npm test -- --reporter=line)
 
 echo "==> Building frontend"
