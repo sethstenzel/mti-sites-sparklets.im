@@ -230,3 +230,6 @@ pnpm-debug.log*
 
 # Testing / Content
 /backend/contents/imgs
+# Playwright
+/frontend/test-results/
+/frontend/playwright-report/

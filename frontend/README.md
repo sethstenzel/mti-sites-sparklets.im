@@ -29,6 +29,14 @@ Preview production build:
 npm run preview
 ```
 
+## Tests
+
+Browser layout tests (Playwright). They start their own dev server and mock the API, so no backend is needed:
+```bash
+npx playwright install chromium   # first time only
+npm test
+```
+
 ## Tech Stack
 
 - Vue 3

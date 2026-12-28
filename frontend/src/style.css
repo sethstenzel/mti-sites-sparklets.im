@@ -234,8 +234,11 @@ a {
 
 /* ---------- form fields ---------- */
 
+/* minmax(0, …) lets the column shrink below its content, so long unbroken text (such as a
+   photo's file name) is cut off instead of stretching the form */
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
 }
 

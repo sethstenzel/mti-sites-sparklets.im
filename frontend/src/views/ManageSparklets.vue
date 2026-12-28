@@ -550,6 +550,7 @@ code {
 
 .edit-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -570,7 +571,7 @@ code {
 
 @media (max-width: 760px) {
   .edit {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .edit-preview {

@@ -242,6 +242,7 @@ onBeforeUnmount(() => {
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
@@ -375,7 +376,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 900px) {
   .create {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 1rem 1rem 2rem;
   }
 
