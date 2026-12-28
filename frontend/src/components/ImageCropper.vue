@@ -52,6 +52,9 @@ const props = defineProps({
   matte: { type: String, default: '#ffffff' }
 })
 
+// 'frame': the image's current position and size, for showing the same framing elsewhere
+const emit = defineEmits(['frame'])
+
 const MAX_ZOOM = 4
 const OUTPUT_WIDTH = 1000 // 2x the largest card the site renders
 const JPEG_QUALITY = 0.85
@@ -85,6 +88,8 @@ const imageStyle = computed(() => ({
   left: `${(0.5 - center.u * relW.value) * 100}%`,
   top: `${(0.5 - center.v * relH.value) * 100}%`
 }))
+
+watch(imageStyle, (style) => emit('frame', style), { immediate: true })
 
 const onLoad = () => {
   natural.w = img.value.naturalWidth

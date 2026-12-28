@@ -54,7 +54,7 @@
          button. Teleport moves the live elements, so photo framing survives. The key gives
          "Make another" a fresh teleport, because the form it points into is new too. -->
     <Teleport :key="round" defer to="#preview-slot" :disabled="!isNarrow || !!createdId">
-      <aside class="preview" :style="{ background: form.background_color }" aria-label="Preview">
+      <aside ref="previewEl" class="preview" :style="{ background: form.background_color }" aria-label="Preview">
         <div class="preview-bar">
           <span class="preview-label" :class="contrastInk(form.background_color)">Preview</span>
           <button type="button" class="replay" @click="replay()">
@@ -83,6 +83,7 @@
                   :rotation="form.card_rotation"
                   :matte="form.card_color"
                   :file-name="imageFile?.name"
+                @frame="photoFrame = $event"
                 />
                 <img v-else-if="croppedPreview" :src="croppedPreview" alt="" class="cropped" />
                 <button v-else type="button" class="photo-cta" @click="focusPhotoInput">
@@ -95,11 +96,33 @@
         </div>
       </aside>
     </Teleport>
+
+    <!-- With the preview at the end of the form, this keeps a live copy within reach. -->
+    <PreviewTray v-if="showsTray" :visible="!previewReached" :background="form.background_color">
+      <SparkletStage :animation="form.entry_animation" :play-key="playKey" :float="false" :burst-color="form.background_color">
+        <SparkletCard
+          :message="form.message"
+          :to-name="form.to_name"
+          :from-name="form.from_name"
+          :card-color="form.card_color"
+          :text-color="form.text_color"
+          :rotation="form.card_rotation"
+          :font="form.font"
+          message-placeholder="Your message shows up here"
+          to-placeholder="them"
+          from-placeholder="you"
+        >
+          <template v-if="imagePreview" #photo>
+            <img :src="imagePreview" alt="" class="tray-photo" :style="photoFrame" />
+          </template>
+        </SparkletCard>
+      </SparkletStage>
+    </PreviewTray>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import Icon from '../components/Icon.vue'
 import SparkletCard from '../components/SparkletCard.vue'
 import SparkletStage from '../components/SparkletStage.vue'
@@ -107,11 +130,13 @@ import SparkletFields from '../components/SparkletFields.vue'
 import AnimationPicker from '../components/AnimationPicker.vue'
 import ImageCropper from '../components/ImageCropper.vue'
 import PhotoDrop from '../components/PhotoDrop.vue'
+import PreviewTray from '../components/PreviewTray.vue'
 import SharePanel from '../components/SharePanel.vue'
 import { api, buildSparkletForm, errorMessage, shareUrlFor, sparkletPath } from '../lib/api'
 import { defaultTheme, contrastInk } from '../lib/themes'
 import { defaultAnimation } from '../lib/animations'
 import { defaultFont } from '../lib/fonts'
+import { tabbarHidden } from '../lib/chrome'
 
 const blankForm = () => ({
   to_name: '',
@@ -143,6 +168,29 @@ const onWidthChange = (e) => {
   isNarrow.value = e.matches
 }
 narrowQuery.addEventListener('change', onWidthChange)
+
+// While composing on a narrow screen, a preview tray takes the place of the tab bar.
+const showsTray = computed(() => isNarrow.value && !createdId.value)
+watchEffect(() => {
+  tabbarHidden.value = showsTray.value
+})
+
+// True once the real preview has been scrolled to, or past: the huge top margin counts
+// everything above the screen as reached, so the tray never covers the create button. The
+// bottom margin is the strip the collapsed tray would cover.
+const previewEl = ref(null)
+const previewReached = ref(false)
+const photoFrame = ref({})
+const previewObserver = new IntersectionObserver(
+  (entries) => {
+    previewReached.value = entries.at(-1).isIntersecting
+  },
+  { rootMargin: '100000px 0px -56px 0px' }
+)
+watch(previewEl, (el) => {
+  previewObserver.disconnect()
+  if (el) previewObserver.observe(el)
+}, { flush: 'post' })
 
 const shareUrl = computed(() => (createdId.value ? shareUrlFor(createdId.value) : ''))
 
@@ -204,6 +252,8 @@ const startOver = () => {
 }
 
 onBeforeUnmount(() => {
+  tabbarHidden.value = false
+  previewObserver.disconnect()
   narrowQuery.removeEventListener('change', onWidthChange)
   revoke(imagePreview.value)
   revoke(croppedPreview.value)
@@ -373,6 +423,11 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.tray-photo {
+  position: absolute;
+  max-width: none;
 }
 
 .photo-cta {

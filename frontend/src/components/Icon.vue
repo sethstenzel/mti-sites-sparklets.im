@@ -35,6 +35,7 @@ const ICONS = {
   close: ['M6 6l12 12', 'M18 6 6 18'],
   check: ['M5 12.5l4.5 4.5L19 7'],
   arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
+  chevronUp: ['M6 15l6-6 6 6'],
   move: ['M12 3v18', 'M3 12h18', 'M9 6l3-3 3 3', 'M9 18l3 3 3-3', 'M6 9l-3 3 3 3', 'M18 9l3 3-3 3'],
   lock: ['M6 11h12v10H6z', 'M8 11V8a4 4 0 0 1 8 0v3'],
   logout: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],

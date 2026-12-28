@@ -29,7 +29,7 @@
     <a href="mailto:privacy@sparklets.im">Contact</a>
   </footer>
 
-  <nav class="tabbar" aria-label="Main">
+  <nav v-if="!tabbarHidden" class="tabbar" aria-label="Main">
     <router-link to="/" class="tab" exact-active-class="active">
       <Icon name="home" /><span>Home</span>
     </router-link>
@@ -56,6 +56,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from './components/Icon.vue'
 import ThemePicker from './components/ThemePicker.vue'
 import { toasts } from './lib/toast'
+import { tabbarHidden } from './lib/chrome'
 
 const year = new Date().getFullYear()
 const scrolled = ref(false)
