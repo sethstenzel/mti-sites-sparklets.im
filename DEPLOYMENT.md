@@ -186,7 +186,8 @@ Production is not a git checkout. Build locally and push with:
 ./deployment/deploy-prod.sh
 ```
 
-It builds the frontend, uploads backend code + `frontend/dist`, backs up the
+It runs the frontend tests (any failure stops the deploy before anything is
+uploaded), builds the frontend, uploads backend code + `frontend/dist`, backs up the
 SQLite DB to `/var/www/sparklets.im/backups/`, runs `uv sync`, creates
 `backend/.env` with an `ADMIN_TOKEN` if missing, and restarts the backend by
 stopping uvicorn (systemd's `Restart=always` brings it back; `appsuser` has no

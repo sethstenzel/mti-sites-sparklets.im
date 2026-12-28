@@ -10,8 +10,10 @@ test('the backend accepts exactly the fonts the picker offers', () => {
   expect(ids.sort()).toEqual(fonts.map((f) => f.id).sort())
 })
 
-test('index.html loads every message font', () => {
-  const href = read('../index.html').match(/https:\/\/fonts\.googleapis\.com\/css2[^"]*/)[0]
+test('the page loads every message font', async ({ page }) => {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
+  await page.goto('/')
+  const href = await page.locator('link[href*="fonts.googleapis.com/css2"]').getAttribute('href')
   const loaded = new URL(href).searchParams.getAll('family').map((f) => f.split(':')[0])
   for (const font of fonts) expect(loaded).toContain(font.family.match(/'([^']+)'/)[1])
 })

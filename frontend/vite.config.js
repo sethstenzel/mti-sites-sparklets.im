@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'node:fs'
 import path from 'node:path'
+import { googleFontsUrl } from './src/lib/fonts.js'
 
 /*
  * Link previews (Open Graph / Twitter cards)
@@ -135,8 +136,19 @@ const linkPreviews = () => {
   }
 }
 
+const FONTS_MARKER = /<!-- google-fonts:.*?-->/
+
+/** Puts the Google Fonts stylesheet link for every font in src/lib/fonts.js into index.html. */
+const googleFonts = () => ({
+  name: 'google-fonts',
+  transformIndexHtml(html) {
+    if (!FONTS_MARKER.test(html)) throw new Error('index.html is missing the google-fonts marker')
+    return html.replace(FONTS_MARKER, `<link href="${escapeAttr(googleFontsUrl())}" rel="stylesheet">`)
+  }
+})
+
 export default defineConfig({
-  plugins: [vue(), linkPreviews()],
+  plugins: [vue(), linkPreviews(), googleFonts()],
   define: {
     __SPARKLET_PREVIEW_URL__: JSON.stringify(`${SITE_URL}/previews/${latestPreviews().sparklet}`)
   },
