@@ -17,6 +17,8 @@
 
           <AnimationPicker v-model="form.entry_animation" @preview="replay" />
 
+          <div id="preview-slot"></div>
+
           <div v-if="error" class="alert alert-error" role="alert">{{ error }}</div>
 
           <button type="submit" class="btn btn-primary btn-lg submit" :disabled="submitting">
@@ -48,46 +50,51 @@
       </template>
     </section>
 
-    <aside class="preview" :style="{ background: form.background_color }" aria-label="Preview">
-      <div class="preview-bar">
-        <span class="preview-label" :class="contrastInk(form.background_color)">Preview</span>
-        <button type="button" class="replay" @click="replay()">
-          <Icon name="reset" /> Replay entrance
-        </button>
-      </div>
-      <div class="preview-card">
-        <SparkletStage :animation="form.entry_animation" :play-key="playKey" :burst-color="form.background_color">
-          <SparkletCard
-            :message="form.message"
-            :to-name="form.to_name"
-            :from-name="form.from_name"
-            :card-color="form.card_color"
-            :text-color="form.text_color"
-            :rotation="form.card_rotation"
-            :font="form.font"
-            message-placeholder="Your message shows up here"
-            to-placeholder="them"
-            from-placeholder="you"
-          >
-            <template #photo>
-              <ImageCropper
-                v-if="imagePreview && !createdId"
-                ref="cropper"
-                :src="imagePreview"
-                :rotation="form.card_rotation"
-                :matte="form.card_color"
-                :file-name="imageFile?.name"
-              />
-              <img v-else-if="croppedPreview" :src="croppedPreview" alt="" class="cropped" />
-              <button v-else type="button" class="photo-cta" @click="focusPhotoInput">
-                <Icon name="image" />
-                <span>Add a photo</span>
-              </button>
-            </template>
-          </SparkletCard>
-        </SparkletStage>
-      </div>
-    </aside>
+    <!-- Beside the form on wide screens; on narrow ones it moves into the form, just above the
+         button. Teleport moves the live elements, so photo framing survives. The key gives
+         "Make another" a fresh teleport, because the form it points into is new too. -->
+    <Teleport :key="round" defer to="#preview-slot" :disabled="!isNarrow || !!createdId">
+      <aside class="preview" :style="{ background: form.background_color }" aria-label="Preview">
+        <div class="preview-bar">
+          <span class="preview-label" :class="contrastInk(form.background_color)">Preview</span>
+          <button type="button" class="replay" @click="replay()">
+            <Icon name="reset" /> Replay entrance
+          </button>
+        </div>
+        <div class="preview-card">
+          <SparkletStage :animation="form.entry_animation" :play-key="playKey" :burst-color="form.background_color">
+            <SparkletCard
+              :message="form.message"
+              :to-name="form.to_name"
+              :from-name="form.from_name"
+              :card-color="form.card_color"
+              :text-color="form.text_color"
+              :rotation="form.card_rotation"
+              :font="form.font"
+              message-placeholder="Your message shows up here"
+              to-placeholder="them"
+              from-placeholder="you"
+            >
+              <template #photo>
+                <ImageCropper
+                  v-if="imagePreview && !createdId"
+                  ref="cropper"
+                  :src="imagePreview"
+                  :rotation="form.card_rotation"
+                  :matte="form.card_color"
+                  :file-name="imageFile?.name"
+                />
+                <img v-else-if="croppedPreview" :src="croppedPreview" alt="" class="cropped" />
+                <button v-else type="button" class="photo-cta" @click="focusPhotoInput">
+                  <Icon name="image" />
+                  <span>Add a photo</span>
+                </button>
+              </template>
+            </SparkletCard>
+          </SparkletStage>
+        </div>
+      </aside>
+    </Teleport>
   </div>
 </template>
 
@@ -127,6 +134,15 @@ const submitting = ref(false)
 const error = ref('')
 const createdId = ref(null)
 const playKey = ref(0)
+const round = ref(0)
+
+// same breakpoint as the single-column layout in the styles below
+const narrowQuery = window.matchMedia('(max-width: 900px)')
+const isNarrow = ref(narrowQuery.matches)
+const onWidthChange = (e) => {
+  isNarrow.value = e.matches
+}
+narrowQuery.addEventListener('change', onWidthChange)
 
 const shareUrl = computed(() => (createdId.value ? shareUrlFor(createdId.value) : ''))
 
@@ -183,10 +199,12 @@ const startOver = () => {
   croppedPreview.value = ''
   createdId.value = null
   error.value = ''
+  round.value++
   replay()
 }
 
 onBeforeUnmount(() => {
+  narrowQuery.removeEventListener('change', onWidthChange)
   revoke(imagePreview.value)
   revoke(croppedPreview.value)
 })
@@ -244,6 +262,10 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+}
+
+#preview-slot:empty {
+  display: none;
 }
 
 .submit {
@@ -382,7 +404,6 @@ onBeforeUnmount(() => {
 
   .preview {
     position: static;
-    order: -1;
     min-height: 0;
     border-radius: 24px;
   }

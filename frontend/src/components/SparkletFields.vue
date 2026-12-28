@@ -236,9 +236,10 @@ legend {
   margin-top: 0.75rem;
 }
 
+/* as many columns as fit while leaving room for the longest font name */
 .fonts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
   gap: 0.5rem;
 }
 

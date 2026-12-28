@@ -25,7 +25,7 @@ const spills = (container) =>
     const left = box.left + parseFloat(cs.paddingLeft) - 1
     const right = box.right - parseFloat(cs.paddingRight) + 1
     return [...panel.querySelectorAll('*')]
-      .filter((el) => !el.closest('.visually-hidden, svg, .edit-preview'))
+      .filter((el) => !el.closest('.visually-hidden, svg, .preview, .edit-preview'))
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
       .filter(({ r }) => r.width > 0 && (r.left < left || r.right > right))
       .slice(0, 5)
